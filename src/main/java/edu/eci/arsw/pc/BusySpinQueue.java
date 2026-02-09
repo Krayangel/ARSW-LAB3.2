@@ -2,39 +2,55 @@ package edu.eci.arsw.pc;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
+import java.util.concurrent.locks.Condition;
+import java.util.concurrent.locks.ReentrantLock;
 
 /** Intencionalmente incorrecta: usa busy-wait (alto CPU). */
 public final class BusySpinQueue<T> {
   private final Deque<T> q = new ArrayDeque<>();
   private final int capacity;
+  private final ReentrantLock lock = new ReentrantLock();
+  private final Condition notFull = lock.newCondition();
+  private final Condition notEmpty = lock.newCondition(); 
+
 
   public BusySpinQueue(int capacity) {
     this.capacity = capacity;
   }
 
-  public void put(T item) {
-    // spin hasta que haya espacio
-    while (true) {
-      if (q.size() < capacity) {
-        q.addLast(item);
-        return;
-      }
-      // espera activa
-      Thread.onSpinWait();
+  public void put(T item) throws InterruptedException {
+        lock.lock();
+        try {
+            while (q.size() == capacity) {
+                notFull.await(); // Espera bloqueante
+            }
+            q.addLast(item);
+            notEmpty.signal(); // Notifica a consumidores
+        } finally {
+            lock.unlock();
+        }
     }
-  }
 
-  public T take() {
-    // spin hasta que haya elementos
-    while (true) {
-      T v = q.pollFirst();
-      if (v != null)
-        return v;
-      Thread.onSpinWait();
+  public T take() throws InterruptedException {
+        lock.lock();
+        try {
+            while (q.isEmpty()) {
+                notEmpty.await(); // Espera bloqueante
+            }
+            T v = q.removeFirst();
+            notFull.signal(); // Notifica a productores
+            return v;
+        } finally {
+            lock.unlock();
+        }
     }
-  }
 
   public int size() {
-    return q.size();
+    lock.lock();
+    try{
+      return q.size();
+    } finally {
+      lock.unlock();
+    }
   }
 }

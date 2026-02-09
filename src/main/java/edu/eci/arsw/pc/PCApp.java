@@ -11,11 +11,11 @@ public final class PCApp {
 
   public static void main(String[] args) throws Exception {
     String mode = System.getProperty("mode", "monitor"); // monitor|spin
-    int producers = Integer.getInteger("producers", 1);
+    int producers = Integer.getInteger("producers", 3);
     int consumers = Integer.getInteger("consumers", 1);
-    int capacity = Integer.getInteger("capacity", 16);
-    long prodDelay = Long.getLong("prodDelayMs", 10L);
-    long consDelay = Long.getLong("consDelayMs", 10L);
+    int capacity = Integer.getInteger("capacity", 3);
+    long prodDelay = Long.getLong("prodDelayMs", 10);
+    long consDelay = Long.getLong("consDelayMs", 200);
     int duration = Integer.getInteger("durationSec", 20);
 
     System.out.printf(

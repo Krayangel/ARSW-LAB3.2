@@ -16,24 +16,32 @@ public final class BoundedBuffer<T> {
 
   public void put(T item) throws InterruptedException {
     synchronized (this) {
-      while (q.size() == capacity) {
-        this.wait(); // espera hasta que haya espacio
-      }
-      q.addLast(item);
-      this.notifyAll(); // despierta consumidores
+        while (q.size() == capacity) {
+            System.out.println("[PUT-BLOQUEADO] Buffer lleno (" + q.size() + "/" + capacity + 
+                            "). Hilo: " + Thread.currentThread().getName());
+            this.wait();  // Se bloquea sin consumir CPU
+        }
+        q.addLast(item);
+        System.out.println("[PUT-OK] Item añadido. Tamaño: " + q.size() + "/" + capacity + 
+                          " por " + Thread.currentThread().getName());
+        this.notifyAll();
     }
-  }
+}
 
-  public T take() throws InterruptedException {
+public T take() throws InterruptedException {
     synchronized (this) {
-      while (q.isEmpty()) {
-        this.wait(); // espera hasta que haya elementos
-      }
-      T v = q.removeFirst();
-      this.notifyAll(); // despierta productores
-      return v;
+        while (q.isEmpty()) {
+            System.out.println("[TAKE-BLOQUEADO] Buffer vacío. Hilo: " + 
+                            Thread.currentThread().getName());
+            this.wait();
+        }
+        T v = q.removeFirst();
+        System.out.println("[TAKE-OK] Item consumido. Tamaño: " + q.size() + "/" + capacity + 
+                          " por " + Thread.currentThread().getName());
+        this.notifyAll();
+        return v;
     }
-  }
+}
 
   public synchronized int size() {
     return q.size();
